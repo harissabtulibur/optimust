@@ -108,49 +108,49 @@ fun HistoryScreen(
         }
 
         when (selectedTab) {
-            HistoryCategory.RAM -> items(ramHistory, key = { it.id }) { item ->
+            HistoryCategory.RAM -> items(ramHistory, key = { "ram_${it.id}" }) { item ->
                 OptimustCard(
                     title = fmt.format(Date(item.timestampMillis)),
                     subtitle = "Used: ${FormatUtils.formatBytes(item.usedBytes)} / ${FormatUtils.formatBytes(item.totalBytes)}"
                 ) {}
             }
-            HistoryCategory.CHROME -> items(chromeAlerts, key = { it.id }) { item ->
+            HistoryCategory.CHROME -> items(chromeAlerts, key = { "chrome_${it.id}" }) { item ->
                 OptimustCard(
                     title = fmt.format(Date(item.timestampMillis)),
                     subtitle = item.message
                 ) {}
             }
-            HistoryCategory.FORCE_STOP -> items(forceStopLogs, key = { it.id }) { item ->
+            HistoryCategory.FORCE_STOP -> items(forceStopLogs, key = { "stop_${it.id}" }) { item ->
                 OptimustCard(
                     title = "${item.appLabel} (${if (item.success) "Berhasil" else "Gagal"})",
                     subtitle = "${fmt.format(Date(item.timestampMillis))} · ${item.detailMessage}"
                 ) {}
             }
-            HistoryCategory.MODES -> items(modeLogs, key = { it.id }) { item ->
+            HistoryCategory.MODES -> items(modeLogs, key = { "mode_${it.id}" }) { item ->
                 OptimustCard(
                     title = "Mode ${item.modeName}",
                     subtitle = "${fmt.format(Date(item.timestampMillis))} · ${item.note}"
                 ) {}
             }
-            HistoryCategory.SD_CHECKER -> items(sdHistory, key = { it.id }) { item ->
+            HistoryCategory.SD_CHECKER -> items(sdHistory, key = { "sd_${it.id}" }) { item ->
                 OptimustCard(
                     title = "${item.volumeLabel} — ${item.testMode} (${item.status})",
                     subtitle = "${fmt.format(Date(item.timestampMillis))} · Diverifikasi: ${FormatUtils.formatBytes(item.verifiedBytes)} · ${item.summaryNote}"
                 ) {}
             }
-            HistoryCategory.BENCHMARK -> items(benchmarkHistory, key = { it.id }) { item ->
+            HistoryCategory.BENCHMARK -> items(benchmarkHistory, key = { "bench_${it.id}" }) { item ->
                 OptimustCard(
                     title = "${item.volumeLabel} (${item.sampleSizeMb} MB)",
                     subtitle = "${fmt.format(Date(item.timestampMillis))} · Write: ${String.format(Locale.US, "%.1f", item.seqWriteMbPerSec)} MB/s · Read: ${String.format(Locale.US, "%.1f", item.seqReadMbPerSec)} MB/s"
                 ) {}
             }
-            HistoryCategory.DIAGNOSTICS -> items(diagnostics, key = { it.id }) { item ->
+            HistoryCategory.DIAGNOSTICS -> items(diagnostics, key = { "diag_${it.id}" }) { item ->
                 OptimustCard(
                     title = "[${item.severity}] ${item.volumeLabel} · ${item.code}",
                     subtitle = "${fmt.format(Date(item.timestampMillis))} · ${item.message}"
                 ) {}
             }
-            HistoryCategory.ERRORS -> items(errorLogs, key = { it.id }) { item ->
+            HistoryCategory.ERRORS -> items(errorLogs, key = { "err_${it.id}" }) { item ->
                 OptimustCard(
                     title = "${item.module} — ${item.userMessage}",
                     subtitle = fmt.format(Date(item.timestampMillis))

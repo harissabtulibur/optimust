@@ -50,6 +50,7 @@ jobs:
         id: version
         working-directory: ${{ steps.project.outputs.dir }}
         run: |
+          tr -d '\r' < version.properties > version.properties.clean && mv version.properties.clean version.properties
           source version.properties
           SHOULD_BUMP="false"
           if [[ "${{ github.event_name }}" == "push" ]]; then
@@ -69,8 +70,10 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add version.properties
-            git commit -m "chore(release): bump version to ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH} (code ${VERSION_CODE}) [skip ci]"
-            git push origin HEAD:${{ github.ref_name }}
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(release): bump version to ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH} (code ${VERSION_CODE}) [skip ci]"
+              git push origin HEAD:${{ github.ref_name }}
+            fi
           fi
 
           VERSION_NAME="${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}"

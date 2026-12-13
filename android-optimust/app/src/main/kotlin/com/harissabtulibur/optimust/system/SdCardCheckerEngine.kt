@@ -89,6 +89,7 @@ data class SdReadWriteResult(
     val readSpeedMbPerSec: Double,
     val durationMillis: Long,
     val status: SdTestOutcomeStatus,
+    val safRootUri: Uri?,
     val testFolderUri: Uri?,
     val createdTestFiles: List<Uri>,
     val safLimitationNote: String,
@@ -439,6 +440,7 @@ class SdCardCheckerEngine(private val context: Context) {
                     readSpeedMbPerSec = readSpeed,
                     durationMillis = totalDuration,
                     status = outcome,
+                    safRootUri = safRootUri,
                     testFolderUri = testDir.uri,
                     createdTestFiles = createdUris,
                     safLimitationNote = "Pengujian berjalan melalui Android SAF (Storage Access Framework) pada ruang kosong yang tersedia; area yang sudah ditempati file pribadi Anda tidak diuji.",
@@ -468,7 +470,7 @@ class SdCardCheckerEngine(private val context: Context) {
     }
 
     suspend fun cleanupVerifiedTestFiles(
-        testFolderUri: Uri?,
+        safRootUri: Uri?,
         fileUris: List<Uri>
     ): Pair<Int, Int> = withContext(Dispatchers.IO) {
         var deleted = 0
@@ -479,8 +481,13 @@ class SdCardCheckerEngine(private val context: Context) {
             val header = runCatching {
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     val buf = ByteArray(MAGIC_HEADER.size)
-                    val read = input.read(buf)
-                    if (read == MAGIC_HEADER.size) buf else null
+                    var offset = 0
+                    while (offset < MAGIC_HEADER.size) {
+                        val read = input.read(buf, offset, MAGIC_HEADER.size - offset)
+                        if (read <= 0) break
+                        offset += read
+                    }
+                    if (offset == MAGIC_HEADER.size) buf else null
                 }
             }.getOrNull()
 
@@ -491,11 +498,11 @@ class SdCardCheckerEngine(private val context: Context) {
             }
         }
         // Only remove test directory if it is named TEST_FOLDER_NAME and now empty
-        if (testFolderUri != null) {
-            val dir = DocumentFile.fromTreeUri(context, testFolderUri)
-                ?: DocumentFile.fromSingleUri(context, testFolderUri)
-            if (dir != null && dir.name == TEST_FOLDER_NAME && dir.listFiles().isEmpty()) {
-                runCatching { dir.delete() }
+        if (safRootUri != null) {
+            val root = DocumentFile.fromTreeUri(context, safRootUri)
+            val testDir = root?.findFile(TEST_FOLDER_NAME)
+            if (testDir != null && testDir.isDirectory && testDir.name == TEST_FOLDER_NAME && testDir.listFiles().isEmpty()) {
+                runCatching { testDir.delete() }
             }
         }
         deleted to skipped

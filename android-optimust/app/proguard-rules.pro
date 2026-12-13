@@ -5,4 +5,6 @@
 -keep class moe.shizuku.** { *; }
 -keep class org.lsposed.hiddenapibypass.** { *; }
 -dontwarn android.app.IActivityManager
+-dontwarn android.app.IActivityManager$Stub
 -dontwarn android.os.ServiceManager
+-dontwarn android.os.SystemProperties

@@ -283,10 +283,13 @@ class AppAnalyzerEngine(
         val event = UsageEvents.Event()
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            @Suppress("DEPRECATION")
-            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED ||
+            val isForegroundEvent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                event.eventType == UsageEvents.Event.ACTIVITY_RESUMED
+            } else {
+                @Suppress("DEPRECATION")
                 event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
-            ) {
+            }
+            if (isForegroundEvent) {
                 val cur = map[event.packageName]
                 map[event.packageName] = UsageRecord(
                     lastUsedMillis = maxOf(cur?.lastUsedMillis ?: 0L, event.timeStamp),
@@ -319,6 +322,11 @@ class AppAnalyzerEngine(
     }
 
     private fun mapCategory(appInfo: ApplicationInfo): String {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            appInfo.category == ApplicationInfo.CATEGORY_ACCESSIBILITY
+        ) {
+            return "Aksesibilitas"
+        }
         return when (appInfo.category) {
             ApplicationInfo.CATEGORY_GAME -> "Game"
             ApplicationInfo.CATEGORY_AUDIO -> "Audio"
@@ -328,7 +336,6 @@ class AppAnalyzerEngine(
             ApplicationInfo.CATEGORY_NEWS -> "Berita"
             ApplicationInfo.CATEGORY_MAPS -> "Peta & Navigasi"
             ApplicationInfo.CATEGORY_PRODUCTIVITY -> "Produktivitas"
-            ApplicationInfo.CATEGORY_ACCESSIBILITY -> "Aksesibilitas"
             else -> if ((appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0) "Sistem" else "Utilitas / Lainnya"
         }
     }

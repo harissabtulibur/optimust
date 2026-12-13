@@ -294,7 +294,7 @@ class OptimustViewModel(application: Application) : AndroidViewModel(application
             app.systemInfoEngine.writePdfReport(info, outputStream)
             true
         }.onFailure {
-            logError("SystemReport", "Gagal membuat laporan PDF.", it.stackTraceToString())
+            logErrorAsync("SystemReport", "Gagal membuat laporan PDF.", it.stackTraceToString())
         }.getOrDefault(false)
     }
 
@@ -580,7 +580,7 @@ class OptimustViewModel(application: Application) : AndroidViewModel(application
         val current = _sdReadWriteResult.value ?: return
         viewModelScope.launch {
             val (deleted, skipped) = app.sdCardCheckerEngine.cleanupVerifiedTestFiles(
-                testFolderUri = current.testFolderUri,
+                safRootUri = current.safRootUri,
                 fileUris = current.createdTestFiles
             )
             _sdActionMessage.value =
@@ -736,6 +736,12 @@ class OptimustViewModel(application: Application) : AndroidViewModel(application
             title = title,
             message = message
         )
+    }
+
+    private fun logErrorAsync(module: String, userMessage: String, technicalDetail: String) {
+        viewModelScope.launch {
+            logError(module, userMessage, technicalDetail)
+        }
     }
 
     private suspend fun logError(module: String, userMessage: String, technicalDetail: String) {

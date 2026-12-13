@@ -1,6 +1,7 @@
 package com.harissabtulibur.optimust.system
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -26,6 +27,7 @@ object LocalNotificationHelper {
         manager.createNotificationChannel(channel)
     }
 
+    @SuppressLint("MissingPermission")
     fun postIfAllowed(context: Context, id: Int, title: String, message: String) {
         ensureChannel(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
