@@ -1,0 +1,6 @@
+{
+  "name": "Optimust",
+  "description": "Android RAM & System Optimization Center (Kotlin, Jetpack Compose, Material 3, Room, Shizuku) — v1.0.0 by harissabtulibur",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
