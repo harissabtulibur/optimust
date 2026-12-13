@@ -3,10 +3,10 @@ name: Build Optimust APK
 on:
   push:
     branches:
-      - main
-      - master
-    paths-ignore:
-      - 'README.md'
+      - '**'
+  pull_request:
+    branches:
+      - '**'
   workflow_dispatch:
     inputs:
       bump_version:
@@ -18,9 +18,14 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: optimust-apk-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  build:
-    name: Test, Version Bump & Build optimust.apk
+  build-apk:
+    name: Build optimust.apk on Push / Commit
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]')
     runs-on: ubuntu-latest
 
     steps:
@@ -29,46 +34,43 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Skip CI commit check
-        id: skip_check
+      - name: Detect Android Project Directory
+        id: project
         run: |
-          MSG=$(git log -1 --pretty=%B)
-          if [[ "$MSG" == *"[skip ci]"* ]]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+          if [[ -f "app/build.gradle.kts" ]]; then
+            echo "dir=." >> "$GITHUB_OUTPUT"
+          elif [[ -f "android-optimust/app/build.gradle.kts" ]]; then
+            echo "dir=android-optimust" >> "$GITHUB_OUTPUT"
           else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "::error::Android project (app/build.gradle.kts) not found."
+            exit 1
           fi
 
       - name: Auto-increment Patch Version (1.0.0 -> 1.0.1) & VersionCode
-        if: steps.skip_check.outputs.skip != 'true'
         id: version
+        working-directory: ${{ steps.project.outputs.dir }}
         run: |
           source version.properties
           SHOULD_BUMP="false"
           if [[ "${{ github.event_name }}" == "push" ]]; then
-            # Keep 1.0.0 on the very first commit if VERSION_CODE=1 and only 1 commit exists, otherwise bump on revisions
             COMMIT_COUNT=$(git rev-list --count HEAD)
             if [[ "$COMMIT_COUNT" -gt 1 ]]; then
               SHOULD_BUMP="true"
             fi
-          elif [[ "${{ inputs.bump_version }}" == "true" ]]; then
+          elif [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.bump_version }}" == "true" ]]; then
             SHOULD_BUMP="true"
           fi
 
           if [[ "$SHOULD_BUMP" == "true" ]]; then
             VERSION_PATCH=$((VERSION_PATCH + 1))
             VERSION_CODE=$((VERSION_CODE + 1))
-            cat <<EOF > version.properties
-          VERSION_MAJOR=$VERSION_MAJOR
-          VERSION_MINOR=$VERSION_MINOR
-          VERSION_PATCH=$VERSION_PATCH
-          VERSION_CODE=$VERSION_CODE
-          EOF
+            printf "VERSION_MAJOR=%s\nVERSION_MINOR=%s\nVERSION_PATCH=%s\nVERSION_CODE=%s\n" \
+              "$VERSION_MAJOR" "$VERSION_MINOR" "$VERSION_PATCH" "$VERSION_CODE" > version.properties
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add version.properties
             git commit -m "chore(release): bump version to ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH} (code ${VERSION_CODE}) [skip ci]"
-            git push
+            git push origin HEAD:${{ github.ref_name }}
           fi
 
           VERSION_NAME="${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}"
@@ -76,24 +78,20 @@ jobs:
           echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 17
-        if: steps.skip_check.outputs.skip != 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Android SDK
-        if: steps.skip_check.outputs.skip != 'true'
         uses: android-actions/setup-android@v3
 
       - name: Set up Gradle 8.11.1
-        if: steps.skip_check.outputs.skip != 'true'
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
 
       - name: Decode Persistent Release Keystore (for in-place updates without uninstall)
-        if: steps.skip_check.outputs.skip != 'true'
         id: keystore
         run: |
           if [[ -n "${{ secrets.OPTIMUST_KEYSTORE_BASE64 }}" ]]; then
@@ -112,11 +110,11 @@ jobs:
           fi
 
       - name: Run Unit Tests
-        if: steps.skip_check.outputs.skip != 'true'
+        working-directory: ${{ steps.project.outputs.dir }}
         run: gradle testReleaseUnitTest
 
       - name: Build Signed Release APK (optimust.apk)
-        if: steps.skip_check.outputs.skip != 'true'
+        working-directory: ${{ steps.project.outputs.dir }}
         env:
           OPTIMUST_KEYSTORE_PATH: ${{ runner.temp }}/optimust-release.jks
           OPTIMUST_KEYSTORE_PASSWORD: ${{ secrets.OPTIMUST_KEYSTORE_PASSWORD || 'optimust_ci_pass' }}
@@ -124,19 +122,18 @@ jobs:
           OPTIMUST_KEY_PASSWORD: ${{ secrets.OPTIMUST_KEY_PASSWORD || 'optimust_ci_pass' }}
         run: |
           gradle assembleRelease
-          mkdir -p dist
-          cp app/build/outputs/apk/release/optimust.apk dist/optimust.apk
-          ls -lh dist/optimust.apk
+          mkdir -p "${{ github.workspace }}/dist-apk"
+          cp app/build/outputs/apk/release/optimust.apk "${{ github.workspace }}/dist-apk/optimust.apk"
+          ls -lh "${{ github.workspace }}/dist-apk/optimust.apk"
 
       - name: Upload optimust.apk Artifact
-        if: steps.skip_check.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: optimust-${{ steps.version.outputs.version_name }}
-          path: dist/optimust.apk
+          path: dist-apk/optimust.apk
 
-      - name: Create GitHub Release with optimust.apk
-        if: steps.skip_check.outputs.skip != 'true'
+      - name: Publish GitHub Release with optimust.apk
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version_name }}
@@ -145,5 +142,5 @@ jobs:
             Build otomatis Optimust v${{ steps.version.outputs.version_name }} (versionCode ${{ steps.version.outputs.version_code }}).
             Developer: harissabtulibur
 
-            Unduh `optimust.apk` di bawah untuk memasang atau memperbarui langsung di atas versi sebelumnya tanpa perlu uninstall (pastikan GitHub Secrets keystore sudah dikonfigurasi).
-          files: dist/optimust.apk
+            Unduh `optimust.apk` untuk memasang atau memperbarui langsung di atas versi sebelumnya tanpa perlu uninstall.
+          files: dist-apk/optimust.apk
