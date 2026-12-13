@@ -56,7 +56,7 @@ const VERIFIED_STACK = [
   { component: 'Jetpack Compose BOM', artifact: 'androidx.compose:compose-bom', version: '2025.02.00' },
   { component: 'Room Database (KSP)', artifact: 'androidx.room:room-runtime / room-ktx', version: '2.6.1' },
   { component: 'Shizuku Official API', artifact: 'dev.rikka.shizuku:api & provider', version: '13.1.5' },
-  { component: 'Hidden API Bypass', artifact: 'org.lsposed.hiddenapibypass:hiddenapibypass', version: '6.2' },
+  { component: 'Hidden API Bypass', artifact: 'org.lsposed.hiddenapibypass:hiddenapibypass', version: '4.3' },
   { component: 'SAF DocumentFile', artifact: 'androidx.documentfile:documentfile', version: '1.0.1' },
 ];
 
@@ -343,7 +343,7 @@ export default function App() {
                 </div>
                 <p className="text-lg font-semibold text-[#E6EDF3] tabular-nums">API v13.1.5 + AIDL</p>
                 <p className="text-xs text-[#9BA7B4] mt-1">
-                  UserService + HiddenApiBypass 6.2 dengan fallback aman saat Shizuku belum aktif.
+                  UserService + HiddenApiBypass 4.3 dengan fallback aman saat Shizuku belum aktif.
                 </p>
               </div>
 
